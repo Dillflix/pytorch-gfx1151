@@ -1,11 +1,13 @@
 #include <sstream>
 
 #ifndef ROCM_ON_WINDOWS
+/* TODO: Enable when rocprofv3 compat is in TheRock
 #ifdef TORCH_CUDA_USE_NVTX3
 #include <roctracer/roctx.h>
 #else
 #include <roctracer/roctx.h>
 #endif
+*/
 #else // ROCM_ON_WINDOWS
 #include <c10/util/Exception.h>
 #endif // ROCM_ON_WINDOWS
@@ -76,15 +78,18 @@ struct CUDAMethods : public ProfilerStubs {
 
 #ifndef ROCM_ON_WINDOWS
   void mark(const char* name) const override {
-    ::roctxMark(name);
+    // TODO: Enable when rocprofv3 compat is available.
+    // ::roctxMark(name);
   }
 
   void rangePush(const char* name) const override {
-    ::roctxRangePushA(name);
+    // TODO: Enable when rocprofv3 compat is available.
+    // ::roctxRangePushA(name);
   }
 
   void rangePop() const override {
-    ::roctxRangePop();
+    // TODO: Enable when rocprofv3 compat is available.
+    // ::roctxRangePop();
   }
 #else // ROCM_ON_WINDOWS
   static void printUnavailableWarning() {

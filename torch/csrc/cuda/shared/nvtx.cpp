@@ -1,13 +1,14 @@
 #ifdef _WIN32
 #include <wchar.h> // _wgetenv for nvtx
 #endif
-
 #ifndef ROCM_ON_WINDOWS
+/* TODO: Enable when rocprofv3 compat is available.
 #ifdef TORCH_CUDA_USE_NVTX3
 #include <roctracer/roctx.h>
 #else // TORCH_CUDA_USE_NVTX3
 #include <roctracer/roctx.h>
 #endif // TORCH_CUDA_USE_NVTX3
+*/
 #else // ROCM_ON_WINDOWS
 #include <c10/util/Exception.h>
 #endif // ROCM_ON_WINDOWS
@@ -25,7 +26,9 @@ struct RangeHandle {
 
 static void device_callback_range_end(void* userData) {
   RangeHandle* handle = ((RangeHandle*)userData);
-  roctxRangeStop(handle->id);
+  // TODO: Enable when rocprofv3 compat is available.
+  // handle->id = roctxRangeStartA(handle->msg);
+  //roctxRangeStop(handle->id);
   free((void*)handle->msg);
   free((void*)handle);
 }
@@ -37,7 +40,9 @@ static void device_nvtxRangeEnd(void* handle, std::intptr_t stream) {
 
 static void device_callback_range_start(void* userData) {
   RangeHandle* handle = ((RangeHandle*)userData);
-  handle->id = roctxRangeStartA(handle->msg);
+  // TODO: Enable when rocprofv3 compat is available.
+  //handle->id = roctxRangeStartA(handle->msg);
+  handle->id = 0;
 }
 
 static void* device_nvtxRangeStart(const char* msg, std::intptr_t stream) {
@@ -59,11 +64,11 @@ void initNvtxBindings(PyObject* module) {
 #else
   auto nvtx = m.def_submodule("_nvtx", "libNvToolsExt.so bindings");
 #endif
-  nvtx.def("rangePushA", roctxRangePushA);
-  nvtx.def("rangePop", roctxRangePop);
-  nvtx.def("rangeStartA", roctxRangeStartA);
-  nvtx.def("rangeEnd", roctxRangeStop);
-  nvtx.def("markA", roctxMarkA);
+  nvtx.def("rangePushA", [](const char*) {} /*roctxRangePushA*/);
+  nvtx.def("rangePop", []() { } /*roctxRangePop*/);
+  nvtx.def("rangeStartA", [](const char*) { return 0; }/*roctxRangeStartA*/);
+  nvtx.def("rangeEnd", []() {}/*roctxRangeStop*/);
+  nvtx.def("markA", [](const char*) {}/*roctxMarkA */);
   nvtx.def("deviceRangeStart", device_nvtxRangeStart);
   nvtx.def("deviceRangeEnd", device_nvtxRangeEnd);
 }
