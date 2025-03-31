@@ -2,6 +2,7 @@ macro(get_target_gpus_from_pytorch target_gpus)
    set(gfx90a_key MI200)
    set(gfx942_key MI300X)
    set(gfx1100_key Navi31)
+   set(gfx1151_key Navi3.5)
 
    foreach(X IN LISTS PYTORCH_ROCM_ARCH)
        set(key ${X})
@@ -33,7 +34,7 @@ if(NOT __AOTRITON_INCLUDED)
       "rocm6.3"
       "rocm6.4"
       )
-  set(__AOTRITON_CI_COMMIT "b388d223d8c7213545603e00f6f3148c54d1f525")
+  set(__AOTRITON_CI_COMMIT "89d37c2daa28ddafdd42bb12fd261e7db151dfb6")
   set(__AOTRITON_SHA256_LIST
       "08d84f96f4c984179f80f517c0431c7511ee26bb0ce9bd05a827573ddd78cc79"  # rocm6.2
       "9094d59717e7e6eace9126ca100dd0e86510f07fc6c3a349569fc4e2d9056604"  # rocm6.3
@@ -53,7 +54,7 @@ if(NOT __AOTRITON_INCLUDED)
     set(target_gpus "")
     get_target_gpus_from_pytorch(target_gpus)
     ExternalProject_Add(aotriton_external
-      GIT_REPOSITORY https://github.com/ROCm/aotriton.git
+      GIT_REPOSITORY https://github.com/jammm/aotriton.git
       GIT_TAG ${__AOTRITON_CI_COMMIT}
       PREFIX ${__AOTRITON_EXTERN_PREFIX}
       INSTALL_DIR ${__AOTRITON_INSTALL_DIR}
@@ -64,6 +65,7 @@ if(NOT __AOTRITON_INCLUDED)
       -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
       -DAOTRITON_NO_PYTHON=ON
       -DAOTRITON_NO_SHARED=OFF
+      -DHIP_PLATFORM=amd
       # CONFIGURE_COMMAND ""
       BUILD_COMMAND ""  # No build, install command will repeat the build process due to problems in the build system.
       BUILD_BYPRODUCTS "${__AOTRITON_INSTALL_DIR}/lib/libaotriton_v2.so"
