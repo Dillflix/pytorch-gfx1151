@@ -22,25 +22,25 @@ class CUDADeviceOpOverrides(DeviceOpOverrides):
         return f"torch.cuda._DeviceGuard({device_idx})"
 
     def cpp_device_guard(self) -> str:
-        return "at::cuda::CUDAGuard"
+        return "at::hip::HIPGuardMasqueradingAsCUDA"
 
     def cpp_aoti_device_guard(self) -> str:
         return "AOTICudaGuard"
 
     def cpp_stream_guard(self) -> str:
-        return "at::cuda::CUDAStreamGuard"
+        return "at::hip::HIPStreamGuardMasqueradingAsCUDA"
 
     def cpp_aoti_stream_guard(self) -> str:
         return "AOTICudaStreamGuard"
 
     def cpp_getStreamFromExternal(self) -> str:
-        return "at::cuda::getStreamFromExternal"
+        return "at::hip::getStreamFromExternalMasqueradingAsCUDA"
 
     def kernel_header(self) -> str:
         source_codes = """
-        #include <c10/cuda/CUDAGuard.h>
-        #include <c10/cuda/CUDAStream.h>
-        #include <ATen/cuda/EmptyTensor.h>
+        #include <ATen/hip/impl/HIPGuardImplMasqueradingAsCUDA.h>
+        #include <ATen/hip/impl/HIPStreamMasqueradingAsCUDA.h>
+        #include <ATen/hip/EmptyTensor.h>
         """
         return source_codes
 
@@ -48,22 +48,22 @@ class CUDADeviceOpOverrides(DeviceOpOverrides):
         source_codes = """
             #define CUDA_DRIVER_CHECK(EXPR)                    \\
             do {                                               \\
-                CUresult code = EXPR;                          \\
+                hipError_t code = EXPR;                          \\
                 const char *msg;                               \\
-                CUresult code_get_error = cuGetErrorString(code, &msg); \\
-                if (code_get_error != CUDA_SUCCESS) {          \\
+                hipError_t code_get_error = hipDrvGetErrorString(code, &msg); \\
+                if (code_get_error != hipSuccess) {          \\
                     throw std::runtime_error(                  \\
                         std::string("CUDA driver error: ") +   \\
                         std::string("invalid error code!"));   \\
                 }                                              \\
-                if (code != CUDA_SUCCESS) {                    \\
+                if (code != hipSuccess) {                    \\
                     throw std::runtime_error(                  \\
                         std::string("CUDA driver error: ") +   \\
                         std::string(msg));                     \\
                 }                                              \\
             } while (0);
 
-            static inline CUfunction loadKernel(
+            static inline hipFunction_t loadKernel(
                     std::string filePath,
                     const std::string &funcName,
                     uint32_t sharedMemBytes,
@@ -74,14 +74,14 @@ class CUDADeviceOpOverrides(DeviceOpOverrides):
                     filePath = (p1 / p2.filename()).string();
                 }
 
-                CUmodule mod;
-                CUfunction func;
-                CUDA_DRIVER_CHECK(cuModuleLoad(&mod, filePath.c_str()));
-                CUDA_DRIVER_CHECK(cuModuleGetFunction(&func, mod, funcName.c_str()));
+                hipModule_t mod;
+                hipFunction_t func;
+                CUDA_DRIVER_CHECK(hipModuleLoad(&mod, filePath.c_str()));
+                CUDA_DRIVER_CHECK(hipModuleGetFunction(&func, mod, funcName.c_str()));
                 if (sharedMemBytes > 0) {
-                    CUDA_DRIVER_CHECK(cuFuncSetAttribute(
+                    CUDA_DRIVER_CHECK(hipFuncSetAttribute(
                         func,
-                        CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES,
+                        hipFuncAttributeMaxDynamicSharedMemorySize,
                         sharedMemBytes
                     ))
                 }
@@ -89,15 +89,15 @@ class CUDADeviceOpOverrides(DeviceOpOverrides):
             }
 
             static inline void launchKernel(
-                    CUfunction func,
+                    hipFunction_t func,
                     uint32_t gridX,
                     uint32_t gridY,
                     uint32_t gridZ,
                     uint32_t numWarps,
                     uint32_t sharedMemBytes,
                     void* args[],
-                    cudaStream_t stream) {
-                CUDA_DRIVER_CHECK(cuLaunchKernel(
+                    hipStream_t stream) {
+                CUDA_DRIVER_CHECK(hipModuleLaunchKernel(
                     func, gridX, gridY, gridZ, 32*numWarps, 1, 1, sharedMemBytes, stream, args, nullptr
                 ));
             }
@@ -117,7 +117,7 @@ class CUDADeviceOpOverrides(DeviceOpOverrides):
         # helper functions for initializing 1D and 2D TMA descriptors in C++. borrowed from the Triton code here:
         # https://github.com/triton-lang/triton/blob/6af4f88591c85de079d8a36a4d7dba67918e2b39/third_party/nvidia/backend/driver.c#L283
         return """
-            #if !defined(USE_ROCM) && defined(CUDA_VERSION) && CUDA_VERSION >= 12000
+            #if !defined(USE_ROCM) && defined(TORCH_HIP_VERSION) && TORCH_HIP_VERSION >= 12000
             [[maybe_unused]] static void init1DTMADescriptor(
                     CUtensorMap* m,
                     void* globalAddress,
@@ -214,20 +214,20 @@ class CUDADeviceOpOverrides(DeviceOpOverrides):
         """
 
     def cpp_stream_type(self) -> str:
-        return "cudaStream_t"
+        return "hipStream_t"
 
     def aoti_get_stream(self) -> str:
         return "aoti_torch_get_current_cuda_stream"
 
     def cpp_kernel_type(self) -> str:
-        return "CUfunction"
+        return "hipFunction_t"
 
     def cpp_device_ptr(self) -> str:
-        return "CUdeviceptr"
+        return "hipDeviceptr_t"
 
     def cpp_global_scratch(self, idx: int) -> Optional[tuple[str, str]]:
         if triton_version_uses_attrs_dict():
-            return f"CUdeviceptr global_scratch_{idx} = 0;", f"global_scratch_{idx}"
+            return f"hipDeviceptr_t global_scratch_{idx} = 0;", f"global_scratch_{idx}"
         return None
 
 

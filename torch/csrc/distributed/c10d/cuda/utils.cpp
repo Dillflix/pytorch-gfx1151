@@ -19,7 +19,7 @@ bool deviceSupportsMulticast(int device_idx) {
   // cuMulticastCreate_.
   // - Device support: Determined by querying
   // CU_DEVICE_ATTRIBUTE_MULTICAST_SUPPORTED at runtime.
-  auto driver_api = c10::cuda::DriverAPI::get();
+  auto driver_api = c10::hip::DriverAPI::get();
   int multicast_supported;
   C10_CUDA_DRIVER_CHECK(driver_api->cuDeviceGetAttribute_(
       &multicast_supported,

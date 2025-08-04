@@ -1,7 +1,7 @@
 // TODO: Make Fligth Recorder device agnostic
 #ifdef USE_C10D_NCCL
 
-#include <cuda_runtime.h>
+#include <hip/hip_runtime.h>
 #include <nlohmann/json.hpp>
 #ifndef _WIN32
 #include <sys/stat.h>

@@ -375,12 +375,12 @@ class AOTInductorModelContainer {
       queue_ptr
           ->memcpy(internal_constants_ptr, user_constant_ptr, constant_size)
           .wait();
-#elif USE_CUDA
-      AOTI_RUNTIME_DEVICE_CHECK(cudaMemcpy(
+#elif USE_ROCM
+      AOTI_RUNTIME_DEVICE_CHECK(hipMemcpy(
           internal_constants_ptr,
           user_constant_ptr,
           constant_size,
-          cudaMemcpyDefault));
+          hipMemcpyDefault));
 #else
       memcpy(internal_constants_ptr, user_constant_ptr, constant_size);
 #endif
@@ -546,11 +546,11 @@ class AOTInductorModelContainer {
       return constant_blob_.get();
     } else {
       if (!constant_blob_secondary_) {
-#if defined(USE_CUDA) || defined(USE_XPU)
+#if defined(USE_ROCM) || defined(USE_XPU)
         constant_blob_secondary_ = RAII_gpuMalloc(blob_size_);
 #else
         constant_blob_secondary_ = RAII_cpuMalloc(blob_size_);
-#endif // USE_CUDA
+#endif // USE_ROCM
       }
       return constant_blob_secondary_.get();
     }
